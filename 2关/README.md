@@ -76,16 +76,40 @@ local_pos.pose.pose.position.x/y/z 在spinOnce()时候更新，由.h中1定义�
 
     飞机会冲过目标点后继续沿原方向飞，速度就会是常量，没有任何纠错能力。
 
+正式任务：
+
+选择了什么方法
+      
+    离散航点法。圆周上第 k 个点：θ_k = θ0 + s·2πk/N，坐标 x = r·cosθ、y = r·sinθ。
+      
+    理由：完成判断最可靠（数航点即可），每个点能停稳抗风扰，出问题能立刻定位卡在第几个点。
+      （还有相对容易doge）
+
+
+改了哪些位置
+
+      `template.h` 加 `mission_circle_once()` 把"算点 + 判完成"封装成一个动作函数
+      `circle.cpp` 的 `case 2`改为飞圆周起点 ， 绕圈前的定位 
+      `circle.cpp` 的 `case 3`改为调用绕圈函数 
+      `CMakeLists.txt` 加 `add_executable(circle ...)` 生成第二个可执行文件 
+      `template.yaml` 加 5 个参数 ，现场可改，不用重编 
+
+怎样确认数据就绪
+
+     1. **飞控连接**：等待 `current_state.connected == true`，否则 MAVROS 没连上，一切白搭；
+    2. **位置数据**：`local_pos_cb` 里用 `flag_init_position` + `z != 0` 判断"已离地"，
+
+ 怎样判断绕圈完成
+
+    每到达一个航点 `circle_k++`；当 `circle_k >= circle_n` 时算一圈完成，
+    `circle_laps_done++` 并把 `circle_k` 归零；再比较 `circle_laps_done >= circle_laps` 决定是否结束。
+
+调试中遇到的一个问题
+
+    Cannot locate node of type [circle]	
+    "CMakeLists 加了 add_executable 但没重新 source devel，rosrun 找不到新编的可执行文件。"
 
 
 
-
-
-
-
-
-
-
-
-
+    
             
